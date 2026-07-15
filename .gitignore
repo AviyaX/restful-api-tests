@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Environment / secrets — never commit real keys
+.env
+.env.local
+.env.*.local
+
+# Playwright artifacts
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Stored authentication state (contains session tokens)
+/auth/*.json
+
+# Build output
+/dist/
+
+# OS / editor
+.DS_Store
+*.log
+.idea/
+.vscode/
