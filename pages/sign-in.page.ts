@@ -11,6 +11,8 @@ export class SignInPage {
   readonly passwordInput: Locator;
   readonly submitButton: Locator;
   readonly alert: Locator;
+  /** Inline error shown on failed login ("Invalid login or password"). */
+  readonly errorMessage: Locator;
 
   constructor(private readonly page: Page) {
     this.header = new HeaderComponent(page);
@@ -20,6 +22,7 @@ export class SignInPage {
     // Scope to the form; the header also has a "Sign In" button.
     this.submitButton = page.locator('form').getByRole('button', { name: 'Sign In' });
     this.alert = page.getByRole('alert');
+    this.errorMessage = page.getByText(/invalid login or password/i);
   }
 
   async goto(): Promise<void> {

@@ -19,6 +19,8 @@ export class SignUpPage {
   readonly passwordInput: Locator;
   readonly repeatPasswordInput: Locator;
   readonly createAccountButton: Locator;
+  /** Inline validation shown when the two passwords differ. */
+  readonly passwordMismatchError: Locator;
 
   constructor(private readonly page: Page) {
     this.header = new HeaderComponent(page);
@@ -28,6 +30,7 @@ export class SignUpPage {
     this.passwordInput = page.getByRole('textbox', { name: 'Password', exact: true });
     this.repeatPasswordInput = page.getByRole('textbox', { name: 'Repeat your password' });
     this.createAccountButton = page.getByRole('button', { name: 'Create Account' });
+    this.passwordMismatchError = page.getByText(/passwords do not match/i);
   }
 
   async goto(): Promise<void> {

@@ -12,6 +12,7 @@ test.describe('Sign-up page @ui @regression', () => {
     await expect(signUpPage.passwordInput).toBeVisible();
     await expect(signUpPage.repeatPasswordInput).toBeVisible();
     await expect(signUpPage.createAccountButton).toBeVisible();
+    await expect(signUpPage.createAccountButton).toBeEnabled();
   });
 
   test('does not complete registration when the passwords do not match', async ({
@@ -29,8 +30,21 @@ test.describe('Sign-up page @ui @regression', () => {
     });
     await signUpPage.submit();
 
-    // Successful registration redirects to /sign-in; a mismatch stays put.
+    // Successful registration redirects to /sign-in; a mismatch stays put...
     await expect(page).not.toHaveURL(/sign-in/);
     await expect(page).toHaveURL(/sign-up/);
+    // ...and an inline validation message explains why.
+    await expect(signUpPage.passwordMismatchError).toBeVisible();
+    await expect(signUpPage.passwordMismatchError).toContainText(/passwords do not match/i);
+  });
+
+  test('does not submit an empty form', async ({ signUpPage, page }) => {
+    await signUpPage.goto();
+    await signUpPage.createAccountButton.click();
+
+    await expect(page).toHaveURL(/sign-up/);
+    await expect(page).not.toHaveURL(/sign-in/);
+    // Native constraint validation blocks the submit.
+    await expect(signUpPage.emailInput).toHaveJSProperty('validity.valid', false);
   });
 });
