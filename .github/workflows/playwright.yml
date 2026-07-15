@@ -1,4 +1,4 @@
-name: Playwright Tests
+name: CI
 
 on:
   push:
@@ -6,22 +6,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      project:
-        description: 'Optional Playwright project (api | ui-chromium)'
-        required: false
-        default: ''
 
 permissions:
   contents: read
-  checks: write
-  pull-requests: write
 
 jobs:
-  test:
-    name: Lint, typecheck & test
+  verify:
+    name: Lint, typecheck, format & compile tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,14 +22,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
 
       - name: Lint
         run: npm run lint
@@ -44,38 +34,18 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      - name: Run Playwright tests
-        run: npx playwright test ${{ github.event.inputs.project && format('--project={0}', github.event.inputs.project) || '' }}
-        env:
-          CI: 'true'
-          BASE_URL: ${{ vars.BASE_URL }}
-          API_BASE_URL: ${{ vars.API_BASE_URL }}
-          X_API_KEY: ${{ secrets.X_API_KEY }}
-          API_USER_EMAIL: ${{ secrets.API_USER_EMAIL }}
-          API_USER_PASSWORD: ${{ secrets.API_USER_PASSWORD }}
-          UI_EMAIL: ${{ secrets.UI_EMAIL }}
-          UI_PASSWORD: ${{ secrets.UI_PASSWORD }}
+      - name: Format check
+        run: npm run format:check
 
-      - name: Publish JUnit results
-        uses: dorny/test-reporter@v1
-        if: ${{ !cancelled() }}
-        with:
-          name: Playwright JUnit
-          path: test-results/junit.xml
-          reporter: java-junit
-
-      - name: Upload HTML report
-        uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
-
-      - name: Upload failure artifacts (traces, screenshots, videos)
-        uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: test-results
-          path: test-results/
-          retention-days: 7
+      # Compiles the Playwright config and every spec, then enumerates all tests.
+      # Deterministic and network-free: it catches config/spec/type breakages in
+      # CI without hitting the live API.
+      #
+      # The tests themselves are NOT run here on purpose. restful-api.dev is a
+      # shared public service rate limited to 50 requests/day per IP (100/day
+      # authenticated), so on GitHub's shared runner IPs the suite would 405
+      # intermittently, and the authenticated suites need secrets. Run the suite
+      # locally with a real .env (see README) or point CI at a self-hosted runner
+      # with its own IP and configured secrets.
+      - name: Compile & list tests
+        run: npx playwright test --list

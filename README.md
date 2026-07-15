@@ -15,7 +15,7 @@ of UI/E2E checks.
 
 ## Requirements
 
-Node 18.19+ (Playwright 1.61 needs it). An `.nvmrc` pins Node 20 — run `nvm use`.
+Node 18.19+ (Playwright 1.61 needs it). An `.nvmrc` pins Node 22 — run `nvm use`.
 
 ## Setup
 
@@ -132,9 +132,19 @@ Traces are captured on first retry, screenshots and video on failure.
 ## CI
 
 [GitHub Actions](.github/workflows/playwright.yml) and
-[Azure Pipelines](azure-pipelines.yml) run: install → lint → typecheck → test →
-publish JUnit + HTML report + failure artifacts. Secrets come from pipeline secret
-variables. There's no `|| true`, so a failing test fails the build.
+[Azure Pipelines](azure-pipelines.yml) run deterministic gates on every push/PR:
+install → lint → typecheck → format check → **compile & list tests**
+(`playwright test --list`, which loads the config and every spec, so config, type,
+and spec breakages fail CI without hitting the network).
+
+The suite itself is **not** executed on the shared CI runners on purpose.
+restful-api.dev is a shared public service rate limited to **50 requests/day per
+IP** (100/day authenticated), so on GitHub/Azure shared runner IPs the tests would
+`405` intermittently, and the authenticated suites need secrets. Run the suite
+**locally** with a real `.env` (see [Running the tests](#running-the-tests)), or
+point CI at a **self-hosted runner** with its own IP and these secrets configured
+(`X_API_KEY`, `API_USER_EMAIL`, `API_USER_PASSWORD`, `UI_EMAIL`, `UI_PASSWORD`) —
+add a `playwright test` step and publish `test-results/junit.xml`.
 
 ## Accessibility
 
